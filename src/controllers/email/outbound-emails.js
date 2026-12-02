@@ -596,7 +596,7 @@ export const sendSolicitationEmail = async (req, res) => {
     const built = await buildSolicitationEmailContent(decoded, referralCode, { messagePlain });
     const { htmlBody, messagePlainUsed } = built;
 
-    const mailgunBody = await sendHtmlEmail(emailTo, subject, htmlBody);
+    const sent = await sendHtmlEmail(emailTo, subject, htmlBody);
 
     const saved = await persistOutbound({
       type: 'solicitation',
@@ -606,7 +606,8 @@ export const sendSolicitationEmail = async (req, res) => {
       referralCode: referralCode._id,
       solicitationMessagePlain: messagePlainUsed,
       htmlBody,
-      mailgunMessageId: mailgunBody?.id || null,
+      mailgunMessageId: sent?.id || null,
+      emailProvider: sent?.provider,
     });
 
     const populated = await OutboundEmail.findById(saved._id)
@@ -648,7 +649,7 @@ export const resendSolicitationEmail = async (req, res) => {
       messagePlain: original.solicitationMessagePlain,
     });
 
-    const mailgunBody = await sendHtmlEmail(original.to, original.subject, htmlBody);
+    const sent = await sendHtmlEmail(original.to, original.subject, htmlBody);
 
     const saved = await persistOutbound({
       type: 'solicitation',
@@ -658,7 +659,8 @@ export const resendSolicitationEmail = async (req, res) => {
       referralCode: ref._id,
       solicitationMessagePlain: original.solicitationMessagePlain,
       htmlBody,
-      mailgunMessageId: mailgunBody?.id || null,
+      mailgunMessageId: sent?.id || null,
+      emailProvider: sent?.provider,
       resendOf: original._id,
     });
 
@@ -1069,7 +1071,7 @@ export const sendGrantMeetingNotifications = async (req, res) => {
       }
 
       try {
-        const mailgunBody = await sendHtmlEmail(row.email, subject, htmlBody);
+        const sent = await sendHtmlEmail(row.email, subject, htmlBody);
         const saved = await persistOutbound({
           type: 'grant_notification',
           to: normalizeEmail(row.email),
@@ -1083,7 +1085,8 @@ export const sendGrantMeetingNotifications = async (req, res) => {
           amountGranted: row.amountGranted,
           proposalTitle: row.proposalTitle || undefined,
           htmlBody,
-          mailgunMessageId: mailgunBody?.id || null,
+          mailgunMessageId: sent?.id || null,
+          emailProvider: sent?.provider,
         });
         results.push(saved);
       } catch (sendErr) {

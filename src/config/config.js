@@ -32,9 +32,9 @@ const Config = {
   bucket: process.env.AWS_S3_BUCKET_NAME,
   s3Path: process.env.AWS_S3_PATH,
 
-  //Mailgun
-  mailgunDomain: process.env.MAILGUN_DOMAIN,
-  mailgunKey: process.env.MAILGUN_KEY,
+  /** Optional SES configuration set name for bounce and complaint events. */
+  sesConfigurationSet: process.env.SES_CONFIGURATION_SET || '',
+
   interalEmailAddress: process.env.INTERNAL_EMAIL_ADDRESS,
   /** Outbound From / Reply-To. Must use a domain that accepts mail (hagenfamilyfoundation.org). */
   mailFrom:
