@@ -1,54 +1,69 @@
 import handlebars from 'handlebars';
 
 import Config from '../../config/config.js';
-import { getMailgunClient } from '../../config/mailgun.js';
+import { sendSesEmail } from '../../config/ses.js';
 import Logger from '../../utils/logger.js';
 import { wrapInLayout } from '../../views/layout.js';
 
-// Function to compile and render a Handlebars template
+const AWS_REGION = /^[a-z]{2}-[a-z0-9-]+-\d{1}$/;
+
 function compileTemplate(template, data) {
   const compiledTemplate = handlebars.compile(template);
   const body = compiledTemplate(data);
   return wrapInLayout(body);
 }
 
-/** Full HTML email body (layout + template), same as sent via Mailgun */
+/** Full HTML email body (layout + template), same as what SES sends. */
 export function renderEmailWithTemplate(template, data) {
   return compileTemplate(template, data);
 }
 
-/** Send a pre-rendered HTML body via Mailgun */
+/** SES is configured when AWS_REGION is a real region. Credentials may come from the instance role. */
+export function isEmailConfigured() {
+  return AWS_REGION.test(String(Config.region || '').trim());
+}
+
+function recipientList(to) {
+  const recipients = (Array.isArray(to) ? to : [to])
+    .map((address) => String(address || '').trim())
+    .filter(Boolean);
+  if (!recipients.length) {
+    throw new Error('Email recipient is required');
+  }
+  return recipients;
+}
+
+/** Send a pre-rendered HTML body through Amazon SES. Returns { id, provider }. */
 export function sendHtmlEmail(to, subject, html) {
-  if (!Config.mailgunKey || !Config.mailgunDomain) {
-    Logger.error('Mailgun not configured: MAILGUN_KEY or MAILGUN_DOMAIN missing');
+  if (!isEmailConfigured()) {
+    Logger.error('SES not configured: AWS_REGION missing');
     return Promise.reject(new Error('Email service not configured'));
   }
 
-  const mg = getMailgunClient();
-  if (!mg) {
-    return Promise.reject(new Error('Mailgun client not available'));
+  let recipients;
+  try {
+    recipients = recipientList(to);
+  } catch (error) {
+    return Promise.reject(error);
   }
 
-  const recipients = Array.isArray(to) ? to : [to];
-
-  return mg.messages
-    .create(Config.mailgunDomain, {
-      from: Config.mailFrom,
-      to: recipients,
-      subject,
-      html,
-      'h:Reply-To': Config.mailReplyTo,
-    })
+  return sendSesEmail({ to: recipients, subject, html })
     .then((body) => {
+      const result = {
+        id: body?.MessageId || null,
+        provider: 'ses',
+      };
       Logger.info('Email sent successfully:', {
+        provider: result.provider,
         to: recipients.join(', '),
         subject,
-        messageId: body?.id || 'unknown',
+        messageId: result.id || 'unknown',
       });
-      return body;
+      return result;
     })
     .catch((error) => {
       Logger.error('Error sending email:', {
+        provider: 'ses',
         error: error.message || error,
         to: recipients.join(', '),
         subject,
@@ -58,7 +73,6 @@ export function sendHtmlEmail(to, subject, html) {
     });
 }
 
-// Function to send an email with a templated HTML body
 export function sendEmailWithTemplate(to, subject, template, data) {
   const html = compileTemplate(template, data);
   return sendHtmlEmail(to, subject, html);

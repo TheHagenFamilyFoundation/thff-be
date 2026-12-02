@@ -8,7 +8,7 @@ import {
   OutboundEmail,
   User,
 } from '../models/index.js';
-import { sendHtmlEmail } from './email/email.js';
+import { isEmailConfigured, sendHtmlEmail } from './email/email.js';
 import { wrapInLayout } from '../views/layout.js';
 import Logger from '../utils/logger.js';
 import Config from '../config/config.js';
@@ -432,7 +432,7 @@ export const sendSiteNotice = async (req, res) => {
     if (link && !link.startsWith('/') && !/^https:\/\//i.test(link)) {
       return res.status(400).json({ message: 'Link must start with / or https://' });
     }
-    if (email && (!Config.mailgunKey || !Config.mailgunDomain)) {
+    if (email && !isEmailConfigured()) {
       return res.status(400).json({ message: 'Email is not configured' });
     }
 
