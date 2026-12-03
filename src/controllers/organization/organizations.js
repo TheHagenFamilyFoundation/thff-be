@@ -19,6 +19,11 @@ import { registerOrganization } from "../../views/organization.js";
 import { inviteUser, organizationAddedUser } from "../../views/invite.js";
 import { sendEmailWithTemplate } from "../email/email.js";
 import { coerceOrgInfoZipForStorage } from '../../utils/org-info-zip.js';
+import {
+  coerceLegalNameForStorage,
+  duplicateOrganizationError,
+  findOrgInfoByNormalizedLegalName,
+} from '../../utils/org-legal-name.js';
 
 /**
  * Org ids that have at least one qualifying proposal with createdAt in calendar year.
@@ -113,29 +118,28 @@ export const createOrganization = async (req, res) => {
     console.log('req.body', req.body);
     const { decoded, body } = req;
     console.log('decoded', decoded);
-    const query = {
-      legalName: body.orgInfo.legalName,
-    };
 
-    console.log("query - ", query);
+    const legalName = coerceLegalNameForStorage(body?.orgInfo?.legalName);
+    if (!legalName) {
+      return res.status(400).json({ message: 'orgInfo.legalName is required' });
+    }
 
-    //check for duplicate organization
-    //compare legalnames
+    // Duplicate check uses normalized legal names (case/punctuation/Inc/etc.)
+    const duplicateOrgInfo = await findOrgInfoByNormalizedLegalName(
+      OrganizationInfo,
+      legalName,
+    );
 
-    let orgInfoCheck = await OrganizationInfo.find(query);
-
-    if (orgInfoCheck.length > 0) {
+    if (duplicateOrgInfo) {
       Logger.error("Duplicate Organization");
-      return res
-        .status(400)
-        .send({ code: "ORG001", message: "Duplicate Organization" });
+      return res.status(400).send(duplicateOrganizationError(duplicateOrgInfo));
     }
 
     const userID = decoded.userID;
 
     let newOrg = {
       description: req.body.description,
-      name: req.body.orgInfo.legalName,
+      name: legalName,
       organizationID: generateCode(),
       users: [],
     };
@@ -147,7 +151,7 @@ export const createOrganization = async (req, res) => {
 
     const createdOrgId = createdOrg._id;
 
-    let newOrgInfo = req.body.orgInfo;
+    let newOrgInfo = { ...req.body.orgInfo, legalName };
     const organizationInfoID = generateCode();
     newOrgInfo.organizationInfoID = organizationInfoID;
 
@@ -194,9 +198,7 @@ export const createOrganization = async (req, res) => {
 
     if (e.code === 11000) {
       console.error('Duplicate key error. Document already exists!');
-      return res
-        .status(400)
-        .send({ code: "ORG001", message: "Duplicate Organization" });
+      return res.status(400).send(duplicateOrganizationError());
     }
 
     //generic error creating organization
