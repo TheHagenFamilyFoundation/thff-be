@@ -25,7 +25,7 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(String(email || '').trim());
 }
 
-/** FE_URL may omit the scheme; Mailgun needs absolute hrefs for clickable links. */
+/** FE_URL may omit the scheme; email clients need absolute hrefs for clickable links. */
 function absoluteFrontendBase() {
   let fe = String(Config.feURL || '').trim().replace(/\/$/, '');
   if (!fe) {
@@ -606,7 +606,7 @@ export const sendSolicitationEmail = async (req, res) => {
       referralCode: referralCode._id,
       solicitationMessagePlain: messagePlainUsed,
       htmlBody,
-      mailgunMessageId: sent?.id || null,
+      messageId: sent?.id || null,
       emailProvider: sent?.provider,
     });
 
@@ -659,7 +659,7 @@ export const resendSolicitationEmail = async (req, res) => {
       referralCode: ref._id,
       solicitationMessagePlain: original.solicitationMessagePlain,
       htmlBody,
-      mailgunMessageId: sent?.id || null,
+      messageId: sent?.id || null,
       emailProvider: sent?.provider,
       resendOf: original._id,
     });
@@ -1085,7 +1085,7 @@ export const sendGrantMeetingNotifications = async (req, res) => {
           amountGranted: row.amountGranted,
           proposalTitle: row.proposalTitle || undefined,
           htmlBody,
-          mailgunMessageId: sent?.id || null,
+          messageId: sent?.id || null,
           emailProvider: sent?.provider,
         });
         results.push(saved);
