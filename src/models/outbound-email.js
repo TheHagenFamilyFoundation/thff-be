@@ -60,16 +60,13 @@ const outboundEmailSchema = Schema({
   htmlBody: {
     type: String,
   },
-  /**
-   * Provider message id. The field name stays so existing Mailgun rows remain
-   * valid. New sends store the SES message id here.
-   */
-  mailgunMessageId: {
+  /** SES message id for this send. */
+  messageId: {
     type: String,
   },
   emailProvider: {
     type: String,
-    enum: ['mailgun', 'ses'],
+    enum: ['ses'],
   },
   resendOf: {
     type: Schema.Types.ObjectId,
