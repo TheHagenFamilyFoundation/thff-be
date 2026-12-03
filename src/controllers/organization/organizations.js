@@ -21,6 +21,7 @@ import { sendEmailWithTemplate } from "../email/email.js";
 import { coerceOrgInfoZipForStorage } from '../../utils/org-info-zip.js';
 import {
   coerceLegalNameForStorage,
+  duplicateOrganizationError,
   findOrgInfoByNormalizedLegalName,
 } from '../../utils/org-legal-name.js';
 
@@ -131,9 +132,7 @@ export const createOrganization = async (req, res) => {
 
     if (duplicateOrgInfo) {
       Logger.error("Duplicate Organization");
-      return res
-        .status(400)
-        .send({ code: "ORG001", message: "Duplicate Organization" });
+      return res.status(400).send(duplicateOrganizationError(duplicateOrgInfo));
     }
 
     const userID = decoded.userID;
@@ -199,9 +198,7 @@ export const createOrganization = async (req, res) => {
 
     if (e.code === 11000) {
       console.error('Duplicate key error. Document already exists!');
-      return res
-        .status(400)
-        .send({ code: "ORG001", message: "Duplicate Organization" });
+      return res.status(400).send(duplicateOrganizationError());
     }
 
     //generic error creating organization

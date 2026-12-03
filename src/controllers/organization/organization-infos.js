@@ -5,6 +5,7 @@ import { Organization } from '../../models/index.js';
 import { coerceOrgInfoZipForStorage } from '../../utils/org-info-zip.js';
 import {
   coerceLegalNameForStorage,
+  duplicateOrganizationError,
   findOrgInfoByNormalizedLegalName,
 } from '../../utils/org-legal-name.js';
 import { generateCode } from '../../utils/util.js';
@@ -86,10 +87,7 @@ export const createOrganizationInfo = async (req, res) => {
         payload.legalName,
       );
       if (duplicateOrgInfo) {
-        return res.status(400).json({
-          code: 'ORG001',
-          message: 'Duplicate Organization',
-        });
+        return res.status(400).json(duplicateOrganizationError(duplicateOrgInfo));
       }
     }
 
@@ -112,10 +110,7 @@ export const createOrganizationInfo = async (req, res) => {
     });
   } catch (e) {
     if (e?.code === 11000) {
-      return res.status(400).json({
-        code: 'ORG001',
-        message: 'Duplicate Organization',
-      });
+      return res.status(400).json(duplicateOrganizationError());
     }
     Logger.error(`Error creating organization info: ${e.message}`);
     return res.status(500).json({ message: 'Error creating organization info' });
@@ -143,10 +138,7 @@ export const updateOrganizationInfo = async (req, res) => {
         { excludeInfoId: existingInfo._id },
       );
       if (duplicateOrgInfo) {
-        return res.status(400).json({
-          code: 'ORG001',
-          message: 'Duplicate Organization',
-        });
+        return res.status(400).json(duplicateOrganizationError(duplicateOrgInfo));
       }
     }
 
@@ -184,10 +176,7 @@ export const updateOrganizationInfo = async (req, res) => {
     });
   } catch (e) {
     if (e?.code === 11000) {
-      return res.status(400).json({
-        code: 'ORG001',
-        message: 'Duplicate Organization',
-      });
+      return res.status(400).json(duplicateOrganizationError());
     }
     Logger.error(`Error updating organization info: ${e.message}`);
     return res.status(500).json({ message: 'Error updating organization info' });

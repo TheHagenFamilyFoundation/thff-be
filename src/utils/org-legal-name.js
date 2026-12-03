@@ -87,3 +87,23 @@ export function coerceLegalNameForStorage(legalName) {
   }
   return String(legalName).trim();
 }
+
+/**
+ * Standard ORG001 payload for create/update duplicate responses.
+ *
+ * @param {{ legalName?: string }|null|undefined} [duplicateOrgInfo]
+ * @returns {{ code: string, message: string, existingLegalName?: string }}
+ */
+export function duplicateOrganizationError(duplicateOrgInfo) {
+  const existingLegalName = duplicateOrgInfo?.legalName
+    ? String(duplicateOrgInfo.legalName).trim()
+    : undefined;
+
+  return {
+    code: 'ORG001',
+    message: existingLegalName
+      ? `An organization named "${existingLegalName}" already exists. Ask a teammate on that organization to invite you, or contact support.`
+      : 'An organization with this legal name already exists. Ask a teammate to invite you, or contact support.',
+    ...(existingLegalName ? { existingLegalName } : {}),
+  };
+}
