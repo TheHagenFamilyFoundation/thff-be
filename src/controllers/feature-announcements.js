@@ -503,7 +503,7 @@ export const updateFeatureAnnouncement = async (req, res) => {
   }
   try {
     const updated = await FeatureAnnouncement.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     }).lean();
     if (!updated) {
@@ -559,7 +559,7 @@ export const updateGrantCycleNoticeSchedule = async (req, res) => {
     await GrantCycleNoticeSchedule.findOneAndUpdate(
       { year: yearContext.year },
       { $set: { portalOpenOn, twoWeeksOn, weekOfOn } },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     );
     const notices = await describeGrantCycleNotices(await scheduleYearContext());
     return res.status(200).json(schedulePayload(yearContext, notices));

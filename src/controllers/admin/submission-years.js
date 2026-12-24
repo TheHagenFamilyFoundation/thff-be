@@ -162,7 +162,7 @@ export const toggleSubmissionYear = async (req, res) => {
     update.openedAt = new Date();
   }
 
-  const submissionYear = await SubmissionYear.findByIdAndUpdate(_id, update, { new: true })
+  const submissionYear = await SubmissionYear.findByIdAndUpdate(_id, update, { returnDocument: 'after' })
   Logger.info("submissionYear toggled", submissionYear);
 
   return res.status(200).json(submissionYear);
