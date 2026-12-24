@@ -58,7 +58,7 @@ export const updateProfile = async (req, res) => {
     const user = await User.findOneAndUpdate(
       { _id: userID },
       updateFields,
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('organizations');
 
     if (!user) {

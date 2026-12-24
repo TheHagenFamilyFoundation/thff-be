@@ -79,7 +79,7 @@ export const saveSettings = async (req, res) => {
     let settings = await UserSetting.findOneAndUpdate(
       { userID },
       update,
-      { new: true, upsert: true }
+      { returnDocument: 'after', upsert: true }
     );
 
     Logger.info(`Settings saved for user ${userID}: ${JSON.stringify(update)}`);

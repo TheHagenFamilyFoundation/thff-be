@@ -119,7 +119,7 @@ export const updateOrganizationInfo = async (req, res) => {
     const savedInfo = await OrganizationInfo.findOneAndUpdate(
       { organizationInfoID: req.query.organizationInfoID },
       payload,
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
 
     Logger.info(`Organization info updated: ${req.query.organizationInfoID}`);
