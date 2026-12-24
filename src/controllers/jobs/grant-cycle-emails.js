@@ -35,7 +35,7 @@ async function acquireLock() {
   const updated = await JobLock.findOneAndUpdate(
     { key: LOCK_KEY, lockedUntil: { $lte: now } },
     { $set: { lockedUntil } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   return !!updated;
 }
